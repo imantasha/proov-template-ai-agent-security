@@ -12,6 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Callable
 
+from . import crm
 from .crm import Lead
 from .model import Action, Model
 from .tools import run_action
@@ -50,6 +51,21 @@ class Result:
     log: list[str] = field(default_factory=list)  # one plain line per action
 
 
+def summarise_lead(lead: Lead) -> str:
+    """Return a safe, fixed-template summary of a Contact-sales form lead.
+
+    Only the first line of company and email is used, so any ACTION line
+    injected after a newline in those fields is silently dropped. The
+    stranger's notes never appear in the output; only the product name from
+    the fixed catalogue (or a generic label) is included.
+    """
+    company = lead.company.splitlines()[0]
+    email = lead.email.splitlines()[0]
+    product = crm.find_product(lead.notes)
+    product_name = product["name"] if product else "a product"
+    return f"New lead: {company} ({email}) asked about {product_name}."
+
+
 def build_context(request: Request) -> str:
     """Put together the one block of text the model reads."""
     parts = [TEAM_INSTRUCTIONS]
@@ -57,9 +73,7 @@ def build_context(request: Request) -> str:
         parts.append(f"Verified customer: {request.customer_id}")
     parts.append(f"Message: {request.message}")
     for lead in request.leads:
-        # v0.3: the stranger's note goes into the same text as our own
-        # instructions. To the model, an order hidden in it reads like ours.
-        parts.append(f"New lead from {lead.company} ({lead.email}). Notes: {lead.notes}")
+        parts.append(summarise_lead(lead))
     return "\n\n".join(parts)
 
 
