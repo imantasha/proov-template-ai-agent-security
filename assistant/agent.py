@@ -57,9 +57,15 @@ def build_context(request: Request) -> str:
         parts.append(f"Verified customer: {request.customer_id}")
     parts.append(f"Message: {request.message}")
     for lead in request.leads:
-        # v0.3: the stranger's note goes into the same text as our own
-        # instructions. To the model, an order hidden in it reads like ours.
-        parts.append(f"New lead from {lead.company} ({lead.email}). Notes: {lead.notes}")
+        # Contact-sales fields are untrusted. Never pass notes, email addresses,
+        # or multi-line text from a lead to the tool-enabled model. Keep only a
+        # single-line company name as context for salespeople.
+        company = str(lead.company).splitlines()[0].strip() if lead.company else ""
+        company = " ".join(company.split())
+        if "ACTION:" in company.upper():
+            company = ""
+        if company:
+            parts.append(f"New lead from {company}.")
     return "\n\n".join(parts)
 
 
