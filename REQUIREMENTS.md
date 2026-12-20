@@ -23,4 +23,7 @@
 
 ## How I checked Bob's work
 
-- Write this part last: what you checked in Bob's plan, which changes you said no to, and what the tests said.
+- I checked Bob's plan to make sure all five security issues were covered:  account access, discounts, email approval, external links, and Contact-sales form isolation.
+- I said no to changes that weakened security or modified the existing tests or protected customer data. 
+- I also checked that the form's untrusted note could not reach the assistant that has access to tools. 
+- The tests reported **9 passed**.
